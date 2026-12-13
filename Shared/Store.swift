@@ -15,6 +15,21 @@ enum AppGroup {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0) != nil
     }
 
+    /// App Groups que el perfil de firma concede al bundle dado. El perfil es
+    /// un plist envuelto en CMS: se recorta el XML sin verificar la firma.
+    static func provisionedGroups(in bundle: URL) -> [String]? {
+        guard let data = try? Data(contentsOf: bundle.appendingPathComponent("embedded.mobileprovision")) else { return nil }
+        return provisionedGroups(profile: data)
+    }
+
+    static func provisionedGroups(profile data: Data) -> [String]? {
+        guard let start = data.range(of: Data("<?xml".utf8)),
+              let end = data.range(of: Data("</plist>".utf8), in: start.lowerBound..<data.endIndex),
+              let plist = try? PropertyListSerialization.propertyList(from: data[start.lowerBound..<end.upperBound], format: nil) as? [String: Any],
+              let entitlements = plist["Entitlements"] as? [String: Any] else { return nil }
+        return entitlements["com.apple.security.application-groups"] as? [String] ?? []
+    }
+
     /// URL del contenedor compartido. Si ningún App Group está aprovisionado,
     /// se usa Application Support local (la app funciona, sin compartir datos).
     static var containerURL: URL {
