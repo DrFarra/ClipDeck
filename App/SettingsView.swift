@@ -104,8 +104,8 @@ struct SettingsView: View {
                 Section("Diagnóstico de firma") {
                     LabeledContent("Grupo en uso", value: AppGroup.resolvedID ?? "ninguno")
                     LabeledContent("Grupos de la app", value: Self.groups(Bundle.main.bundleURL))
-                    LabeledContent("Grupos del teclado", value: Self.groups(Bundle.main.bundleURL.appendingPathComponent("PlugIns/ClipDeckKeyboard.appex")))
-                    Text("Los ajustes solo llegan al teclado si app y teclado tienen un grupo en común.")
+                    LabeledContent("Teclado visto en el grupo", value: (KbPrefs.store.object(forKey: KbPrefs.keyboardSeen) as? Date)?.formatted(date: .abbreviated, time: .shortened) ?? "nunca")
+                    Text("Los ajustes solo llegan al teclado si hay un grupo en uso y el teclado aparece visto en él.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

@@ -112,6 +112,7 @@ targets:
     platform: iOS
     sources:
       - Widget
+      - Shared/AppGroup.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.emilio.clipdeck.widget

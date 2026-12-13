@@ -32,6 +32,7 @@ enum KbPrefs {
     static let theme           = "kb.theme"             // id de KeyboardTheme
     static let autoCapture     = "kb.autoCapture"       // guardar lo copiado sin abrir el panel
     static let pasteChip       = "kb.pasteChip"
+    static let keyboardSeen    = "kb.keyboardSeen"      // diagnóstico: el teclado escribe aquí
 
     static func double(_ key: String, default def: Double) -> Double {
         store.object(forKey: key) as? Double ?? def
