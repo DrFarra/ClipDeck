@@ -1,16 +1,6 @@
 import WidgetKit
 import SwiftUI
 
-private let appGroupCandidates = ["group.com.emilio.clipdeck"] + (1...5).map { "group.1339403ddeb57d8b.\($0)" }
-
-private var resolvedGroupDefaults: UserDefaults? {
-    for id in appGroupCandidates
-    where FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: id) != nil {
-        return UserDefaults(suiteName: id)
-    }
-    return nil
-}
-
 struct ClipEntry: TimelineEntry {
     let date: Date
     let lastTitle: String
@@ -33,7 +23,7 @@ struct ClipProvider: TimelineProvider {
     }
 
     private func readEntry() -> ClipEntry {
-        let defaults = resolvedGroupDefaults
+        let defaults = AppGroup.resolvedID.flatMap { UserDefaults(suiteName: $0) }
         return ClipEntry(
             date: .now,
             lastTitle: defaults?.string(forKey: "widget.lastTitle") ?? "Sin elementos",

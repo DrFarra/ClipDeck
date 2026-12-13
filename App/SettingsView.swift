@@ -101,6 +101,16 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                 }
 
+                Section("Diagnóstico de firma") {
+                    LabeledContent("Grupo en uso", value: AppGroup.resolvedID ?? "ninguno")
+                    LabeledContent("Grupos de la app", value: Self.groups(Bundle.main.bundleURL))
+                    LabeledContent("Teclado visto en el grupo", value: (KbPrefs.store.object(forKey: KbPrefs.keyboardSeen) as? Date)?.formatted(date: .abbreviated, time: .shortened) ?? "nunca")
+                    Text("Los ajustes solo llegan al teclado si hay un grupo en uso y el teclado aparece visto en él.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .textSelection(.enabled)
+
                 Section("Almacenamiento") {
                     LabeledContent("Espacio utilizado", value: storageText)
                     Button("Eliminar todos los datos", role: .destructive) {
@@ -129,6 +139,11 @@ struct SettingsView: View {
                 Text("Se eliminarán el historial, los pinboards y las reglas. Esta acción no se puede deshacer.")
             }
         }
+    }
+
+    private static func groups(_ bundle: URL) -> String {
+        guard let groups = AppGroup.provisionedGroups(in: bundle) else { return "sin perfil" }
+        return groups.isEmpty ? "ninguno" : groups.joined(separator: "\n")
     }
 
     private func computeStorage() {

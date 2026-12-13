@@ -1,47 +1,12 @@
 import Foundation
 import SwiftData
 
-/// Identificador del App Group compartido entre la app y sus extensiones.
-/// Cámbialo junto con los bundle IDs en project.yml si usas otro prefijo.
-enum AppGroup {
-    static let preferredID = "group.com.emilio.clipdeck"
-
-    /// Los certificados de firma de pago suelen reescribir los App Groups a IDs
-    /// propios del equipo firmante. Sondeamos candidatos y usamos el primero
-    /// que el sistema nos conceda.
-    static let candidateIDs: [String] = [preferredID] + (1...5).map { "group.1339403ddeb57d8b.\($0)" }
-
-    static let resolvedID: String? = candidateIDs.first {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0) != nil
-    }
-
-    /// URL del contenedor compartido. Si ningún App Group está aprovisionado,
-    /// se usa Application Support local (la app funciona, sin compartir datos).
-    static var containerURL: URL {
-        if let id = resolvedID,
-           let url = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: id) {
-            return url
-        }
-        let fallback = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        try? FileManager.default.createDirectory(at: fallback, withIntermediateDirectories: true)
-        return fallback
-    }
-
-    /// Instancia única: `KbPrefs` la consulta en cada pulsación de tecla, y
-    /// `UserDefaults(suiteName:)` construye un objeto nuevo en cada llamada.
-    static let sharedDefaults: UserDefaults = {
-        if let id = resolvedID, let defaults = UserDefaults(suiteName: id) {
-            return defaults
-        }
-        return .standard
-    }()
-}
-
 enum ClipStore {
     static let schema = Schema([ClipItem.self, Pinboard.self, CaptureRule.self])
 
     static func makeContainer() -> ModelContainer {
         let url = AppGroup.containerURL.appendingPathComponent("ClipDeck.store")
+        adoptLocalStore(at: url)
         do {
             let config = ModelConfiguration(schema: schema, url: url)
             return try ModelContainer(for: schema, configurations: [config])
@@ -49,6 +14,21 @@ enum ClipStore {
             // Último recurso: contenedor en memoria para no bloquear la app.
             let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
             return try! ModelContainer(for: schema, configurations: [config])
+        }
+    }
+}
+
+extension ClipStore {
+    /// Mientras el App Group no se resolvía, el historial de la app quedó en
+    /// su carpeta local: se lleva al grupo la primera vez que éste existe.
+    // shortcut: si el teclado crea antes el almacén del grupo, el historial local no se mezcla; fusionar si alguien lo pierde.
+    static func adoptLocalStore(at url: URL) {
+        let fm = FileManager.default
+        let local = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("ClipDeck.store")
+        guard AppGroup.resolvedID != nil, Bundle.main.bundleURL.pathExtension == "app",
+              !fm.fileExists(atPath: url.path), fm.fileExists(atPath: local.path) else { return }
+        for suffix in ["", "-wal", "-shm"] {
+            try? fm.copyItem(atPath: local.path + suffix, toPath: url.path + suffix)
         }
     }
 }
@@ -78,19 +58,18 @@ enum SettingsKeys {
                       ocrEnabled, sensitiveDetection, faceIDLock, blurInSwitcher,
                       retentionDays, appearance, hasOnboarded]
 
-    /// Copia una sola vez los ajustes que quedaron en `UserDefaults.standard`
-    /// de la app al App Group. Sólo debe llamarla la app, nunca una extensión.
+    /// Copia una sola vez al App Group lo que este proceso guardó en su
+    /// `UserDefaults.standard` mientras el grupo no existía (ajustes en la
+    /// app, palabras aprendidas en el teclado). No pisa lo que ya haya.
     @discardableResult
     static func migrateToSharedStoreIfNeeded() -> Bool {
-        let shared = AppGroup.sharedDefaults
-        guard shared !== UserDefaults.standard,
-              !shared.bool(forKey: migratedFlag) else { return false }
-        for key in all {
-            if let value = UserDefaults.standard.object(forKey: key) {
-                shared.set(value, forKey: key)
-            }
+        let shared = AppGroup.sharedDefaults, own = UserDefaults.standard
+        guard shared !== own, !own.bool(forKey: migratedFlag),
+              let id = Bundle.main.bundleIdentifier else { return false }
+        for (key, value) in own.persistentDomain(forName: id) ?? [:] where shared.object(forKey: key) == nil {
+            shared.set(value, forKey: key)
         }
-        shared.set(true, forKey: migratedFlag)
+        own.set(true, forKey: migratedFlag)
         return true
     }
 }

@@ -10,7 +10,7 @@ El repositorio incluye un workflow de GitHub Actions que compila la app en servi
 2. Sube TODO el contenido de esta carpeta a la raíz del repo (incluida la carpeta oculta `.github`).
 3. Ve a la pestaña **Actions** del repo. Si es la primera vez, pulsa "I understand… enable them".
 4. El workflow **Build unsigned IPA** se ejecuta solo con cada push (o lánzalo manualmente con "Run workflow").
-5. Al terminar (~5-10 min), entra en la ejecución y descarga el artefacto **ClipDeck-unsigned-ipa**. Dentro está `ClipDeck-unsigned.ipa`.
+5. Al terminar (~5-10 min), entra en la ejecución y descarga el artefacto `ClipDeck-unsigned.ipa` (se baja el IPA tal cual, sin zip).
 
 ### Firmar e instalar el IPA
 

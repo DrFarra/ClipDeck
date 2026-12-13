@@ -236,6 +236,8 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        SettingsKeys.migrateToSharedStoreIfNeeded()
+        KbPrefs.store.set(Date(), forKey: KbPrefs.keyboardSeen)
         config = KbPrefs.Config.load()
         KeyStyle.theme = KeyboardTheme.named(config.theme)
         haptic.prepare()
